@@ -21,14 +21,11 @@ const Beverages = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
+    if (!currentUser?.token) return;
+
     const fetchBeverages = async () => {
       try {
-        const token = currentUser.token;
-        const response = await api.get(`beverages`, {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-          },
-        });
+        const response = await api.get("beverages");
         if (response.status !== 200) {
           throw new Error(`HTTP error! status: ${response.status}`);
         }
@@ -44,7 +41,7 @@ const Beverages = () => {
     };
 
     fetchBeverages();
-  }, []);
+  }, [currentUser]);
 
   const filteredBeverages = beverages.filter((beverage) =>
     beverage.name.toLowerCase().includes(searchQuery.toLowerCase())

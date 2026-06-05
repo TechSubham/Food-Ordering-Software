@@ -17,13 +17,12 @@ import Cart from "./Pages/Cart/Cart.jsx";
 import SavedItems from "./Pages/Saved/SavedItems.jsx";
 import ContactUs from "./Pages/ContactUs/ContactUs.jsx";
 import StudentStats from "./Pages/Stats/page.jsx";
-import Combos from './Pages/Combos/index';
+import Combos from "./Pages/Combos/index";
 // import { useEffect } from "react";
 // import { setupNotifications, setupMessageListener } from './firebase/firebase';
 import { Provider } from "react-redux";
 import store from "./redux/store";
 import Receipts from "./Pages/Receipts/Receipts";
-import PaymentFailure from "./Pages/PaymentFailure/PaymentFailure";
 import TandC from "./Pages/TandC/page";
 import CancellationAndRefund from "./Pages/CancellationAndRefund/page";
 import PrivacyPolicy from "./Pages/PrivacyPolicy/page";
@@ -44,126 +43,128 @@ const App = () => {
       <CartProvider>
         <Router>
           <AuthProvider>
-            <Toaster 
+            <Toaster
               position="top-right"
               reverseOrder={false}
               gutter={8}
               toastOptions={{
-          // Default options for all toasts
-              duration: 5000,
-              style: {
-              background: '#363636',
-              color: '#fff',
-              },
-          // Default options for specific types
-              success: {
-              duration: 3000,
-              theme: {
-              primary: 'green',
-              }
-            },
-            error: {
-              duration: 6000,
-              theme: {
-                primary: 'red',
-              }
-            }
-          }}
+                // Default options for all toasts
+                duration: 5000,
+                style: {
+                  background: "#363636",
+                  color: "#fff",
+                },
+                // Default options for specific types
+                success: {
+                  duration: 3000,
+                  theme: {
+                    primary: "green",
+                  },
+                },
+                error: {
+                  duration: 6000,
+                  theme: {
+                    primary: "red",
+                  },
+                },
+              }}
             />
             <Routes>
               <Route path="/login" element={<Login />} />
 
-              <Route element={<PrivateRoute><AuthenticatedLayout /></PrivateRoute>}>
               <Route
-                path="/homepage"
                 element={
                   <PrivateRoute>
-                    <HomePage />
+                    <AuthenticatedLayout />
                   </PrivateRoute>
                 }
-              /><Route
-              path="/Combos"
-              element={
-                <PrivateRoute>
-                  <Combos />
-                </PrivateRoute>
-              }
-            />
-              <Route
-                path="/statspage"
-                element={
-                  <PrivateRoute>
-                    <StatsPage />
-                  </PrivateRoute>
-                }
-              />
-              <Route
-                path="/Food/Beverages"
-                element={
-                  <PrivateRoute>
-                    <Beverages />
-                  </PrivateRoute>
-                }
-              />
-              <Route
-                path="/Food/Meal"
-                element={
-                  <PrivateRoute>
-                    <Meal />
-                  </PrivateRoute>
-                }
-              />
-              <Route
-                path="/Food/Snacks"
-                element={
-                  <PrivateRoute>
-                    <Snacks />
-                  </PrivateRoute>
-                }
-              />
-              <Route
-                path="/saved-items"
-                element={
-                  <PrivateRoute>
-                    <SavedItems />
-                  </PrivateRoute>
-                }
-              />
-              
-              <Route path="/contact-us" element={<ContactUs />} />
-              <Route path="/TandC" element={<TandC />} />
-              <Route path="/PrivacyPolicy" element={<PrivacyPolicy />} />
-              <Route path="/CancellationAndRefund" element={<CancellationAndRefund />} />
-              <Route
-                path="/receipts"
-                element={
-                  <PrivateRoute>
-                    <Receipts/>
-                  </PrivateRoute>
-                }
-              />
-              <Route
-                path="/payment-failure"
-                element={
-                  <PrivateRoute>
-                    <PaymentFailure/>
-                  </PrivateRoute>
-                }
-              />
+              >
                 <Route
-                path="/receipt/:orderId"
-                element={
-                  <PrivateRoute>
-                    <ReceiptDetails/>
-                  </PrivateRoute>
-                }
-              />
-</Route>
-<Route
+                  path="/homepage"
+                  element={
+                    <PrivateRoute>
+                      <HomePage />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="/Combos"
+                  element={
+                    <PrivateRoute>
+                      <Combos />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="/statspage"
+                  element={
+                    <PrivateRoute>
+                      <StatsPage />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="/Food/Beverages"
+                  element={
+                    <PrivateRoute>
+                      <Beverages />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="/Food/Meal"
+                  element={
+                    <PrivateRoute>
+                      <Meal />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="/Food/Snacks"
+                  element={
+                    <PrivateRoute>
+                      <Snacks />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="/saved-items"
+                  element={
+                    <PrivateRoute>
+                      <SavedItems />
+                    </PrivateRoute>
+                  }
+                />
+
+                <Route path="/contact-us" element={<ContactUs />} />
+                <Route path="/TandC" element={<TandC />} />
+                <Route path="/PrivacyPolicy" element={<PrivacyPolicy />} />
+                <Route
+                  path="/CancellationAndRefund"
+                  element={<CancellationAndRefund />}
+                />
+                <Route
+                  path="/receipts"
+                  element={
+                    <PrivateRoute>
+                      <Receipts />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="/receipt/:orderId"
+                  element={
+                    <PrivateRoute>
+                      <ReceiptDetails />
+                    </PrivateRoute>
+                  }
+                />
+              </Route>
+              <Route
                 path="/cart"
                 element={
                   <PrivateRoute>
-                    <Cart/>
+                    <Cart />
                   </PrivateRoute>
                 }
               />
@@ -171,7 +172,7 @@ const App = () => {
                 path="/contact-us"
                 element={
                   <PrivateRoute>
-                    <ContactUs/>
+                    <ContactUs />
                   </PrivateRoute>
                 }
               />

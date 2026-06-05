@@ -49,7 +49,7 @@ const Page = () => {
                 <div className="text-center md:col-span-2 lg:col-span-1 p-4 sm:p-6 md:p-8">
                   <h1 className="text-lg sm:text-xl md:text-2xl lg:text-4xl xl:text-5xl font-bold drop-shadow-lg">
                     {index === 0
-                      ? "Welcome to NSUT Canteen"
+                      ? "Welcome to the Canteen"
                       : index === 1
                         ? "Enjoy delicious meals prepared by experts!"
                         : "Order your favorite dishes with just a click!"}

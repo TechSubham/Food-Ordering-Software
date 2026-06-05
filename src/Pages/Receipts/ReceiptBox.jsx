@@ -3,10 +3,11 @@ import React from 'react'
 import { Link } from 'react-router'
 
 function ReceiptBox({order}) {
+  const total = Number(order.price) + Number(order.service_charge || 0);
   return (
     <div className="bg-white shadow-md rounded-md flex w-full">
         <span className="bg-black text-white flex items-center justify-center flex-1 border-r-2 rounded-l-lg text-center text-[12px]">Order No. {order.order_no}</span>
-        <span className="flex items-center justify-center flex-1 font-extrabold">₹{((order.price+order.service_charge)/100).toFixed(2)}</span>
+        <span className="flex items-center justify-center flex-1 font-extrabold">₹{total.toFixed(2)}</span>
         <span className="bg-gray-50 font-extralight flex items-center justify-center flex-col flex-1">
           {order.order_status}
         </span>

@@ -19,8 +19,13 @@ const ReceiptDetails = () => {
                 })
                 console.log(response.data)
                 const {result_order:{base_amount,order_no,order_date,service_charge},result_items}=response.data
-                console.log(base_amount,order_no,order_date)
-                setOrder({order_no,base_amount:(base_amount/100),service_charge:(service_charge/100),items:result_items,order_date})
+                setOrder({
+                    order_no,
+                    base_amount: Number(base_amount),
+                    service_charge: Number(service_charge || 0),
+                    items: result_items,
+                    order_date,
+                })
             }
             catch(err){
                 if(!err.response){
@@ -76,7 +81,7 @@ const ReceiptDetails = () => {
         <tr key={index} className="border-b">
           <td className="py-2">{item.name}</td>
           <td className="text-center py-2">{item.quantity}</td>
-          <td className="text-right py-2">₹{item.selling_price}</td>
+          <td className="text-right py-2">₹{(Number(item.selling_price) * item.quantity).toFixed(2)}</td>
         </tr>
       ))}
     </tbody>
