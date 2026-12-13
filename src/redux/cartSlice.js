@@ -14,22 +14,23 @@ const updateTotals = (state) => {
   );
 };
 
+const mergeItem = (state, item) => {
+  const { id, category, quantity = 1 } = item;
+  const existing = state.items.find((entry) => entry.id === id && entry.category === category);
+  if (existing) existing.quantity += quantity;
+  else state.items.push({ ...item, quantity });
+};
+
 const cartSlice = createSlice({
   name: 'cart',
   initialState,
   reducers: {
     addToCart: (state, action) => {
-      const { id, category, quantity = 1 } = action.payload;
-      const itemIndex = state.items.findIndex(
-        item => item.id === id && item.category === category
-      );
-      
-      if (itemIndex >= 0) {
-        state.items[itemIndex].quantity += quantity;
-      } else {
-        state.items.push({ ...action.payload, quantity });
-      }
-      
+      mergeItem(state, action.payload);
+      updateTotals(state);
+    },
+    addItemsToCart: (state, action) => {
+      action.payload.forEach((item) => mergeItem(state, item));
       updateTotals(state);
     },
     removeFromCart: (state, action) => {
@@ -63,5 +64,5 @@ const cartSlice = createSlice({
   }
 });
 
-export const { addToCart, removeFromCart, updateQuantity, clearCart } = cartSlice.actions;
+export const { addToCart, addItemsToCart, removeFromCart, updateQuantity, clearCart } = cartSlice.actions;
 export default cartSlice.reducer;
