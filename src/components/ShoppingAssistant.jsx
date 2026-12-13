@@ -1,0 +1,216 @@
+import { useEffect, useRef, useState } from 'react';
+import { useStore } from 'react-redux';
+import { Bot, LoaderCircle, MessageCircle, Send, X } from 'lucide-react';
+import { useAuth } from '@/contexts/authContext';
+import { auth } from '@/firebase/firebase';
+import { addToCart, removeFromCart, updateQuantity } from '@/redux/cartSlice';
+import api from '@/services/axiosInstance';
+
+const actions = [
+  'Check item availability',
+  'Show my pending payments',
+  'Draft a Contact Us message',
+];
+const errorMessage = (error, fallback) => error.response?.data?.message || fallback;
+
+function applyCartAction(store, action) {
+  const cart = store.getState().cart.items;
+  if (action.type === 'add') {
+    const { id, category, name, selling_price, image_url } = action.item;
+    const current = cart.find((item) => item.id === id && item.category === category);
+    if (current && Number(current.selling_price) !== Number(selling_price)) {
+      return `${name} is already in your cart at an older price. Remove that cart line before adding it at the current price.`;
+    }
+    store.dispatch(addToCart({ id, category, name, selling_price, image_url, quantity: action.quantity }));
+    return `Added ${action.quantity} × ${name} to your cart.`;
+  }
+
+  const { id, category, quantity, previousQuantity } = action;
+  const current = cart.find((item) => item.id === id && item.category === category);
+  if (!current || current.quantity !== previousQuantity) {
+    return 'Your cart changed while you were reviewing this request. Please ask again.';
+  }
+  if (quantity === current.quantity) {
+    store.dispatch(removeFromCart({ id, category }));
+  } else {
+    store.dispatch(updateQuantity({ id, category, quantity: current.quantity - quantity }));
+  }
+  return `Removed ${quantity} × ${current.name} from your cart.`;
+}
+
+export default function ShoppingAssistant() {
+  const { currentUser } = useAuth();
+  return currentUser?.uid ? <AssistantChat key={currentUser.uid} uid={currentUser.uid} /> : null;
+}
+
+/* eslint-disable react/prop-types -- The account ID is supplied by the auth context. */
+function AssistantChat({ uid }) {
+  const store = useStore();
+  const [open, setOpen] = useState(false);
+  const [input, setInput] = useState('');
+  const [messages, setMessages] = useState([]);
+  const [proposal, setProposal] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
+  const history = useRef([]);
+  const log = useRef(null);
+  const launcher = useRef(null);
+  const panel = useRef(null);
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    if (open) (inputRef.current?.disabled ? panel.current : inputRef.current)?.focus();
+  }, [open]);
+
+  useEffect(() => {
+    if (open && log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [open, messages, proposal, busy]);
+
+  function append(role, content) {
+    setMessages((current) => [...current, { role, content }]);
+  }
+
+  function begin() {
+    if (inFlight.current || auth.currentUser?.uid !== uid) return false;
+    inFlight.current = true;
+    setBusy(true);
+    return true;
+  }
+
+  function finish() {
+    inFlight.current = false;
+    setBusy(false);
+  }
+
+  async function send(content) {
+    const message = content.trim();
+    if (!message || proposal || !begin()) return;
+    setInput('');
+    append('user', message);
+    history.current = [...history.current, message].slice(-8);
+    const cart = store.getState().cart.items.map(({ id, name, category, quantity }) => ({
+      id, name, category, quantity,
+    }));
+    try {
+      const { data } = await api.post('assistant/chat', { messages: history.current, cart });
+      if (auth.currentUser?.uid !== uid) return;
+      append('assistant', data.message);
+      setProposal(data.proposal || null);
+    } catch (error) {
+      append('assistant', errorMessage(error, 'I could not reach the assistant. Please try again.'));
+    } finally {
+      finish();
+    }
+  }
+
+  async function approve() {
+    if (!proposal || !begin()) return;
+    try {
+      const { data } = await api.post('assistant/approve', { token: proposal.token });
+      if (auth.currentUser?.uid !== uid) return;
+      const message = data.cartAction ? applyCartAction(store, data.cartAction) : data.message;
+      append('assistant', message);
+      setProposal(null);
+    } catch (error) {
+      if ([400, 403, 409, 410].includes(error.response?.status)) setProposal(null);
+      append('assistant', errorMessage(error, 'The approval could not be confirmed. You can try again.'));
+    } finally {
+      finish();
+    }
+  }
+
+  function cancel() {
+    if (inFlight.current) return;
+    setProposal(null);
+    history.current = [];
+    append('assistant', 'Cancelled.');
+  }
+
+  function close() {
+    setOpen(false);
+    requestAnimationFrame(() => launcher.current?.focus());
+  }
+
+  return (
+    <div className="fixed bottom-24 right-4 z-40 sm:bottom-6 sm:right-6">
+      {open ? (
+        <section
+          ref={panel}
+          tabIndex={-1}
+          aria-label="EasyEats assistant"
+          id="shopping-assistant"
+          onKeyDown={(event) => { if (event.key === 'Escape') close(); }}
+          className="flex h-[30rem] max-h-[calc(100dvh-7rem)] w-[min(25rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white text-gray-900 shadow-2xl outline-none"
+        >
+          <header className="flex shrink-0 items-center gap-3 bg-emerald-800 px-4 py-3 text-white">
+            <Bot aria-hidden="true" size={22} />
+            <h2 className="flex-1 font-semibold">EasyEats assistant</h2>
+            <button type="button" aria-label="Close assistant" onClick={close} className="rounded-md p-2 hover:bg-white/10">
+              <X aria-hidden="true" size={18} />
+            </button>
+          </header>
+          <div ref={log} role="log" aria-label="Conversation" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+            {messages.length === 0 && (
+              <div className="space-y-3 text-sm">
+                <p>Ask about a menu item, your cart, or your payments.</p>
+                <div className="flex flex-wrap gap-2">
+                  {actions.map((action) => (
+                    <button type="button" key={action} onClick={() => send(action)} className="rounded-full border border-emerald-200 px-3 py-1.5 text-emerald-800 hover:bg-emerald-50">
+                      {action}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {messages.map(({ role, content }, index) => (
+              <p key={index} className={`max-w-[92%] whitespace-pre-wrap break-words rounded-xl px-3 py-2 text-sm ${role === 'user' ? 'self-end bg-emerald-800 text-white' : 'self-start bg-gray-100'}`}>
+                <span className="sr-only">{role === 'user' ? 'You: ' : 'Assistant: '}</span>{content}
+              </p>
+            ))}
+            {proposal && (
+              <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm">
+                {proposal.sender && <p className="break-words text-xs text-gray-700">From {proposal.sender}</p>}
+                <p className="break-words font-semibold">{proposal.title}</p>
+                {proposal.body && <p className="whitespace-pre-wrap break-words">{proposal.body}</p>}
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <button type="button" disabled={busy} onClick={approve} className="rounded-md bg-emerald-800 px-3 py-2 font-semibold text-white hover:bg-emerald-900 disabled:opacity-50">
+                    {proposal.sender ? 'Approve and send' : 'Approve cart change'}
+                  </button>
+                  <button type="button" disabled={busy} onClick={cancel} className="rounded-md border border-emerald-300 px-3 py-2 font-semibold text-emerald-900 hover:bg-white disabled:opacity-50">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+            {busy && (
+              <p className="flex items-center gap-2 text-sm text-gray-600">
+                <LoaderCircle aria-hidden="true" size={16} className="motion-safe:animate-spin" />
+                {proposal ? 'Confirming…' : 'Checking…'}
+              </p>
+            )}
+          </div>
+          <form onSubmit={(event) => { event.preventDefault(); send(input); }} className="flex gap-2 border-t border-gray-200 p-3">
+            <input
+              ref={inputRef}
+              aria-label="Message"
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+              placeholder={proposal ? 'Approve or cancel the request' : 'Ask EasyEats…'}
+              maxLength={2000}
+              disabled={Boolean(proposal)}
+              className="min-w-0 flex-1 rounded-md border border-gray-300 px-3 py-2 text-base focus:border-emerald-700 focus:outline-none disabled:bg-gray-50"
+            />
+            <button type="submit" aria-label="Send message" disabled={busy || Boolean(proposal) || !input.trim()} className="rounded-md bg-emerald-800 px-3 text-white hover:bg-emerald-900 disabled:opacity-50">
+              <Send aria-hidden="true" size={18} />
+            </button>
+          </form>
+        </section>
+      ) : (
+        <button ref={launcher} type="button" onClick={() => setOpen(true)} aria-expanded={open} className="flex items-center gap-2 rounded-full bg-emerald-800 px-4 py-3 text-sm font-semibold text-white shadow-lg hover:bg-emerald-900">
+          <MessageCircle aria-hidden="true" size={19} />
+          Ask EasyEats
+        </button>
+      )}
+    </div>
+  );
+}

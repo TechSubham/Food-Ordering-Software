@@ -28,8 +28,8 @@ import CancellationAndRefund from "./Pages/CancellationAndRefund/page";
 import PrivacyPolicy from "./Pages/PrivacyPolicy/page";
 import { Toaster } from "react-hot-toast";
 import ReceiptDetails from "./Pages/Receipts/ReceiptDetails";
-import Navbar from "./Pages/Navbar/page";
 import AuthenticatedLayout from "./Pages/Navbar/AuthenticatedLayout";
+import ShoppingAssistant from "./components/ShoppingAssistant";
 const App = () => {
   // useEffect(() => {
   //   setupNotifications()
@@ -178,6 +178,7 @@ const App = () => {
               />
               <Route path="/" element={<Navigate to="/login" replace />} />
             </Routes>
+            <ShoppingAssistant />
           </AuthProvider>
         </Router>
       </CartProvider>

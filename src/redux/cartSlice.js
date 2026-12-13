@@ -19,15 +19,15 @@ const cartSlice = createSlice({
   initialState,
   reducers: {
     addToCart: (state, action) => {
-      const{id,category}=action.payload;
+      const { id, category, quantity = 1 } = action.payload;
       const itemIndex = state.items.findIndex(
         item => item.id === id && item.category === category
       );
       
       if (itemIndex >= 0) {
-        state.items[itemIndex].quantity += 1;
+        state.items[itemIndex].quantity += quantity;
       } else {
-        state.items.push({ ...action.payload, quantity: 1 });
+        state.items.push({ ...action.payload, quantity });
       }
       
       updateTotals(state);
