@@ -8,10 +8,13 @@ import api from '@/services/axiosInstance';
 
 const actions = [
   'Check item availability',
+  'Add an item to my cart',
+  'Remove an item from my cart',
   'Show my pending payments',
   'Draft a Contact Us message',
 ];
-const errorMessage = (error, fallback) => error.response?.data?.message || fallback;
+const errorMessage = (error, fallback) =>
+  error.code === 'ERR_API_URL_MISSING' ? error.message : error.response?.data?.message || fallback;
 
 function applyCartAction(store, action) {
   const cart = store.getState().cart.items;
@@ -190,15 +193,22 @@ function AssistantChat({ uid }) {
             )}
           </div>
           <form onSubmit={(event) => { event.preventDefault(); send(input); }} className="flex gap-2 border-t border-gray-200 p-3">
-            <input
+            <textarea
               ref={inputRef}
               aria-label="Message"
               value={input}
               onChange={(event) => setInput(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  send(input);
+                }
+              }}
               placeholder={proposal ? 'Approve or cancel the request' : 'Ask EasyEats…'}
               maxLength={2000}
+              rows={1}
               disabled={Boolean(proposal)}
-              className="min-w-0 flex-1 rounded-md border border-gray-300 px-3 py-2 text-base focus:border-emerald-700 focus:outline-none disabled:bg-gray-50"
+              className="min-w-0 flex-1 resize-none rounded-md border border-gray-300 px-3 py-2 text-base focus:border-emerald-700 focus:outline-none disabled:bg-gray-50"
             />
             <button type="submit" aria-label="Send message" disabled={busy || Boolean(proposal) || !input.trim()} className="rounded-md bg-emerald-800 px-3 text-white hover:bg-emerald-900 disabled:opacity-50">
               <Send aria-hidden="true" size={18} />
