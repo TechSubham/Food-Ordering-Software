@@ -1,0 +1,100 @@
+.eats-chat {
+  --eats-ink: #173c32;
+  --eats-green: #1d5744;
+  --eats-muted: #68776e;
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 45;
+  color: var(--eats-ink);
+  font-family: inherit;
+}
+.eats-chat button { transition: background .18s, box-shadow .18s, transform .18s; }
+.eats-chat button:disabled { opacity: .45; cursor: not-allowed; }
+.eats-chat button:focus-visible, .eats-panel:focus-visible { outline: 3px solid #d88449; outline-offset: 3px; }
+.eats-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(440px, calc(100vw - 48px));
+  height: min(760px, calc(100dvh - 48px));
+  overflow: hidden;
+  border: 1px solid #e2e7df;
+  border-radius: 24px;
+  background: #fafbf7;
+  box-shadow: 0 24px 90px #173c3229, 0 5px 20px #173c3212;
+  animation: eats-appear .22s ease-out;
+}
+.eats-panel-expanded { width: min(640px, calc(100vw - 48px)); height: calc(100dvh - 48px); }
+.eats-header { display: flex; align-items: center; gap: 10px; flex-shrink: 0; padding: 18px 16px; background: #fff; border-bottom: 1px solid #edf0e9; }
+.eats-avatar { display: grid; place-items: center; width: 43px; height: 43px; flex-shrink: 0; border-radius: 14px; background: var(--eats-green); color: #fff; box-shadow: inset 0 0 0 1px #ffffff20; }
+.eats-heading { flex: 1; min-width: 0; }
+.eats-heading h2 { margin: 0; font-size: 15px; font-weight: 750; letter-spacing: -.35px; }
+.eats-heading p { margin: 3px 0 0; font-size: 11px; color: var(--eats-muted); }
+.eats-icon-button { display: grid; place-items: center; padding: 8px; border-radius: 9px; color: #728078; }
+.eats-icon-button:hover { background: #f0f3ed; color: var(--eats-ink); }
+.eats-conversation { min-height: 0; flex: 1; display: flex; flex-direction: column; gap: 20px; overflow-y: auto; overscroll-behavior: contain; padding: 24px 20px; scrollbar-width: thin; scrollbar-color: #cdd8cd transparent; }
+.eats-welcome { padding: 4px 0 0; }
+.eats-welcome h3 { font-size: 29px; font-weight: 750; line-height: 1.17; letter-spacing: -1.2px; margin: 0 0 12px; }
+.eats-welcome > p { color: var(--eats-muted); font-size: 13px; line-height: 1.65; margin-bottom: 24px; max-width: 280px; }
+.eats-categories { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 23px; }
+.eats-categories button { font-size: 11px; font-weight: 650; display: flex; align-items: center; flex-direction: column; gap: 8px; }
+.eats-categories span { display: grid; place-items: center; width: 100%; height: 58px; border: 1px solid #e6e9df; border-radius: 14px; background: #fff; color: #657c50; }
+.eats-categories button:nth-child(2) span { color: #a16c45; background: #fbf4ea; }
+.eats-categories button:nth-child(3) span { color: #b47d2f; background: #fcf8e9; }
+.eats-categories button:nth-child(4) span { color: #657d75; background: #eef4f0; }
+.eats-categories button:hover span { border-color: #a5b6a1; box-shadow: 0 4px 10px #173c3208; }
+.eats-starters { display: grid; gap: 8px; }
+.eats-starters button { display: flex; align-items: center; gap: 12px; padding: 13px; background: #fff; border: 1px solid #e6e9df; border-radius: 13px; text-align: left; }
+.eats-starters button > svg:first-child { color: #8a9b80; flex-shrink: 0; }
+.eats-starters button > svg:last-child { color: #82917d; flex-shrink: 0; }
+.eats-starters button span { flex: 1; min-width: 0; }
+.eats-starters strong { display: block; font-size: 12px; font-weight: 650; }
+.eats-starters small { display: block; font-size: 10px; color: var(--eats-muted); margin-top: 4px; }
+.eats-starters button:hover { background: #f4f7ef; border-color: #b8c7b3; }
+.eats-message { max-width: 94%; min-width: 0; flex-shrink: 0; }
+.eats-message-user { align-self: flex-end; max-width: 86%; }
+.eats-message-assistant { align-self: flex-start; }
+.eats-message-label { display: flex; align-items: center; gap: 5px; font-size: 10px; color: #72826c; font-weight: 650; margin: 0 0 6px 2px; }
+.eats-bubble { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid #e6eade; background: #fff; padding: 13px 15px; border-radius: 4px 17px 17px 17px; font-size: 13px; line-height: 1.7; margin: 0; }
+.eats-message-user .eats-bubble { background: var(--eats-green); color: #fff; border-color: var(--eats-green); border-radius: 17px 17px 4px 17px; }
+.eats-cards { display: grid; gap: 7px; padding: 0; margin: 9px 0 0; list-style: none; }
+.eats-card { display: flex; gap: 10px; align-items: center; padding: 14px; border: 1px solid #e0e6d9; border-radius: 13px; background: #fff; font-size: 12px; }
+.eats-card-action { flex-shrink: 0; padding: 7px 10px; border: 1px solid #cedbc8; background: #f5f8ef; color: #356047; border-radius: 9px; font-size: 11px; font-weight: 700; }
+.eats-card-action:hover { background: #e4eddc; }
+.eats-approval { flex-shrink: 0; padding: 17px; border: 1px solid #d5c9a6; border-radius: 16px; background: #fffaf0; font-size: 13px; line-height: 1.6; box-shadow: 0 4px 15px #80612608; }
+.eats-approval > * + * { margin-top: 10px; }
+.eats-approval-label { display: flex; align-items: center; gap: 6px; color: #8b6835; font-size: 11px; font-weight: 700; }
+.eats-primary, .eats-secondary { padding: 10px 13px; border-radius: 10px; font-size: 12px; font-weight: 650; }
+.eats-primary { background: var(--eats-green); color: #fff; }
+.eats-primary:hover { background: #123f2e; }
+.eats-secondary { border: 1px solid #d8cfb6; background: #fffdf7; color: #6b604a; }
+.eats-busy { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--eats-muted); }
+.eats-footer { flex-shrink: 0; border-top: 1px solid #e6eade; padding: 12px 16px 16px; background: #fff; }
+.eats-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.eats-tools-toggle, .eats-cart-button { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 650; padding: 6px 8px; border-radius: 7px; color: #62765b; }
+.eats-tools-toggle:hover, .eats-cart-button:hover, .eats-tools-toggle.is-active { background: #eef3e7; }
+.eats-shortcuts { display: flex; flex-wrap: wrap; gap: 6px; max-height: 150px; overflow: auto; padding: 0 0 12px; }
+.eats-shortcuts button { display: flex; align-items: center; gap: 6px; padding: 7px 9px; border: 1px solid #dfe6d8; border-radius: 8px; font-size: 11px; color: #47643a; background: #fafcf6; }
+.eats-shortcuts button:hover { background: #eaf1e1; }
+.eats-composer { display: flex; align-items: flex-end; gap: 8px; padding: 8px; border: 1px solid #dfe5d8; border-radius: 14px; background: #fafbf7; transition: box-shadow .18s; }
+.eats-composer:focus-within { border-color: #93ac86; box-shadow: 0 0 0 3px #edf3e5; }
+.eats-input { flex: 1; min-width: 0; resize: none; background: transparent; border: 0; outline: 0; padding: 9px 6px; line-height: 20px; font-size: 14px; color: var(--eats-ink); }
+.eats-input::placeholder { color: #889181; }
+.eats-send { display: grid; place-items: center; width: 38px; height: 38px; flex-shrink: 0; border-radius: 10px; background: var(--eats-green); color: #fff; }
+.eats-send:hover { background: #153e30; }
+.eats-launcher { display: flex; gap: 10px; align-items: center; padding: 9px 18px 9px 9px; border: 1px solid #ffffff40; border-radius: 18px; color: #fff; background: var(--eats-green); font-size: 13px; font-weight: 650; box-shadow: 0 8px 30px #153e3033; }
+.eats-launcher span { display: grid; place-items: center; width: 36px; height: 36px; background: #ffffff14; border-radius: 11px; }
+.eats-launcher:hover { transform: translateY(-2px); background: #164631; }
+@keyframes eats-appear { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: none; } }
+@media (max-width: 600px) {
+  .eats-chat { right: 10px; bottom: max(12px, env(safe-area-inset-bottom)); }
+  .eats-panel, .eats-panel-expanded { width: calc(100vw - 20px); height: min(760px, calc(100dvh - 24px)); border-radius: 20px; }
+  .eats-expand { display: none; }
+  .eats-conversation { padding: 20px 16px; }
+  .eats-input { font-size: 16px; }
+  .eats-welcome h3 { font-size: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eats-panel { animation: none; }
+  .eats-chat button { transition: none; }
+}

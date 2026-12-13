@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from 'react-redux';
-import { Bot, LoaderCircle, MessageCircle, Send, Trash2, X } from 'lucide-react';
+import { Bot, LoaderCircle, MessageCircle, Send, Trash2, X, Sparkles, ArrowUpRight, RotateCcw, Wallet, Coffee, Utensils, Cookie, Layers, ShoppingBag, Grid2X2, Maximize2, Minimize2, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/contexts/authContext';
 import { auth } from '@/firebase/firebase';
 import { addToCart, addItemsToCart, removeFromCart, updateQuantity } from '@/redux/cartSlice';
 import { calculateServiceCharge } from '@/lib/cartPricing';
 import api from '@/services/axiosInstance';
+import './ShoppingAssistant.css';
 
 const categories = ['Meals', 'Beverages', 'Snacks', 'Combos'];
 const shortcuts = [
@@ -17,13 +18,12 @@ const shortcuts = [
   ...categories.map((category) => [category, `Show ${category.toLowerCase()}`]),
 ];
 const actions = [
-  'Reorder my last order',
-  'Check item availability',
-  'Add an item to my cart',
-  'Remove an item from my cart',
-  'Show my pending payments',
-  'Draft a Contact Us message',
+  ['Reorder my last order', 'Your usual, a little quicker', RotateCcw],
+  ['Show my pending payments', 'Keep track of your orders', Wallet],
+  ['Check item availability', 'Find your next favourite', ShoppingBag],
+  ['Draft a Contact Us message', 'A little help from the team', MessageCircle],
 ];
+const categoryIcons = { Meals: Utensils, Beverages: Coffee, Snacks: Cookie, Combos: Layers };
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
 const cartRequest = /^(?:(?:(?:show|view|review|list)(?: me)?|what(?:'s| is) in) )?(?:(?:my|the) )?cart(?: total)?[?.!]?$/i;
 const clearRequest = /^clear (?:the |my )?(?:chat|conversation)[.!]?$/i;
@@ -74,6 +74,8 @@ export default function ShoppingAssistant() {
 function AssistantChat({ uid }) {
   const store = useStore();
   const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [showShortcuts, setShowShortcuts] = useState(false);
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState([]);
   const [proposal, setProposal] = useState(null);
@@ -90,7 +92,7 @@ function AssistantChat({ uid }) {
   }, [open]);
 
   useEffect(() => {
-    if (open && log.current) log.current.scrollTop = log.current.scrollHeight;
+    if (open && log.current) log.current.scrollTop = messages.length ? log.current.scrollHeight : 0;
   }, [open, messages, proposal, busy]);
 
   function append(role, content, details) {
@@ -130,6 +132,7 @@ function AssistantChat({ uid }) {
     const request = begin();
     if (!request) return;
     setInput('');
+    setShowShortcuts(false);
     append('user', message);
     const { items, totalAmount } = store.getState().cart;
     if (!selection && cartRequest.test(message)) {
@@ -194,7 +197,7 @@ function AssistantChat({ uid }) {
   }
 
   return (
-    <div className="fixed bottom-24 right-4 z-40 sm:bottom-6 sm:right-6">
+    <div className="eats-chat">
       {open ? (
         <section
           ref={panel}
@@ -202,47 +205,62 @@ function AssistantChat({ uid }) {
           aria-label="EasyEats assistant"
           id="shopping-assistant"
           onKeyDown={(event) => { if (event.key === 'Escape') close(); }}
-          className="flex h-[30rem] max-h-[calc(100dvh-7rem)] w-[min(25rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white text-gray-900 shadow-2xl outline-none"
+          className={expanded ? "eats-panel eats-panel-expanded" : "eats-panel"}
         >
-          <header className="flex shrink-0 items-center gap-3 bg-emerald-800 px-4 py-3 text-white">
-            <Bot aria-hidden="true" size={22} />
-            <h2 className="flex-1 font-semibold">EasyEats assistant</h2>
+          <header className="eats-header">
+            <div className="eats-avatar"><Bot aria-hidden="true" size={23} /></div>
+            <div className="eats-heading"><h2>EasyEats assistant</h2><p>Your food & order companion</p></div>
+            <button type="button" aria-label={expanded ? 'Compact chat' : 'Expand chat'} title={expanded ? 'Compact chat' : 'Expand chat'} onClick={() => setExpanded(!expanded)} className="eats-icon-button eats-expand">
+              {expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
+            </button>
             <button
               type="button"
               aria-label="Clear chat"
               title="Clear chat"
               onClick={clearChat}
               disabled={(busy && Boolean(proposal)) || !(messages.length || input || proposal)}
-              className="rounded-md p-2 hover:bg-white/10 disabled:opacity-50"
+              className="eats-icon-button"
             >
               <Trash2 aria-hidden="true" size={17} />
             </button>
-            <button type="button" aria-label="Close assistant" onClick={close} className="rounded-md p-2 hover:bg-white/10">
+            <button type="button" aria-label="Close assistant" onClick={close} className="eats-icon-button">
               <X aria-hidden="true" size={18} />
             </button>
           </header>
-          <div ref={log} role="log" aria-label="Conversation" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+          <div ref={log} role="log" aria-label="Conversation" className="eats-conversation">
             {messages.length === 0 && (
-              <div className="space-y-3 text-sm">
+              <div className="eats-welcome">
+                <h3>What sounds good?</h3>
                 <p>Find something new, or reorder from your receipts.</p>
-                <div className="flex flex-wrap gap-2">
-                  {actions.map((action) => (
-                    <button type="button" key={action} onClick={() => send(action)} className="rounded-full border border-emerald-200 px-3 py-1.5 text-emerald-800 hover:bg-emerald-50">
-                      {action}
+                <div className="eats-categories" aria-label="Browse the menu">
+                  {categories.map((category) => {
+                    const Icon = categoryIcons[category];
+                    return <button type="button" key={category} onClick={() => send('Show ' + category.toLowerCase())} disabled={busy}>
+                      <span><Icon size={22} aria-hidden="true" /></span>{category}
+                    </button>;
+                  })}
+                </div>
+                <div className="eats-starters">
+                  {actions.map(([action, description, Icon]) => (
+                    <button type="button" key={action} aria-label={action} onClick={() => send(action)} disabled={busy}>
+                      <Icon size={18} aria-hidden="true" />
+                      <span><strong>{action}</strong><small>{description}</small></span>
+                      <ArrowUpRight size={16} aria-hidden="true" />
                     </button>
                   ))}
                 </div>
               </div>
             )}
             {messages.map(({ role, content, items, itemAction, orders }, index) => (
-              <div key={index} className={`max-w-[92%] space-y-2 ${role === 'user' ? 'self-end' : 'self-start'}`}>
-                <p className={`whitespace-pre-wrap break-words rounded-xl px-3 py-2 text-sm ${role === 'user' ? 'bg-emerald-800 text-white' : 'bg-gray-100'}`}>
+              <div key={index} className={'eats-message eats-message-' + role}>
+                {role === 'assistant' && <span className="eats-message-label"><Sparkles size={12} aria-hidden="true" /> EasyEats</span>}
+                <p className="eats-bubble">
                   <span className="sr-only">{role === 'user' ? 'You: ' : 'Assistant: '}</span>{content}
                 </p>
                 {items?.length > 0 && (
-                  <ul className="space-y-1.5">
+                  <ul className="eats-cards">
                     {items.map(({ id, category, name, price, quantity }) => (
-                      <li key={`${category}-${id}`} className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm">
+                      <li key={`${category}-${id}`} className="eats-card">
                         <div className="min-w-0 flex-1">
                           <p className="break-words font-medium">{quantity ? `${quantity} × ` : ''}{name}</p>
                           <p className="text-xs text-gray-600">{price}</p>
@@ -255,7 +273,7 @@ function AssistantChat({ uid }) {
                             `${itemAction === 'add' ? 'Add' : 'Remove'} ${name} (${category})`,
                             { action: itemAction, id, category },
                           )}
-                          className="shrink-0 rounded-md border border-emerald-200 px-2.5 py-1.5 font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-50"
+                          className="eats-card-action"
                         >
                           {itemAction === 'add' ? 'Add' : 'Remove'}
                         </button>
@@ -264,9 +282,9 @@ function AssistantChat({ uid }) {
                   </ul>
                 )}
                 {orders?.length > 0 && (
-                  <ul className="space-y-1.5">
+                  <ul className="eats-cards">
                     {orders.map(({ reference, title, contents }) => (
-                      <li key={reference} className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm">
+                      <li key={reference} className="eats-card">
                         <div className="min-w-0 flex-1">
                           <p className="break-words font-medium">{title}</p>
                           {contents && <p className="break-words text-xs text-gray-600">{contents}</p>}
@@ -276,7 +294,7 @@ function AssistantChat({ uid }) {
                           aria-label={`Reorder ${title}`}
                           disabled={busy || Boolean(proposal)}
                           onClick={() => send(`Reorder order ${reference}`)}
-                          className="shrink-0 rounded-md border border-emerald-200 px-2.5 py-1.5 font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-50"
+                          className="eats-card-action"
                         >
                           Reorder
                         </button>
@@ -287,41 +305,41 @@ function AssistantChat({ uid }) {
               </div>
             ))}
             {proposal && (
-              <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm">
+              <div className="eats-approval">
+                <span className="eats-approval-label"><ShieldCheck size={16} aria-hidden="true" /> Your approval</span>
                 {proposal.sender && <p className="break-words text-xs text-gray-700">From {proposal.sender}</p>}
                 <p className="break-words font-semibold">{proposal.title}</p>
                 {proposal.body && <p className="whitespace-pre-wrap break-words">{proposal.body}</p>}
                 <div className="flex flex-wrap gap-2 pt-1">
-                  <button type="button" disabled={busy} onClick={approve} className="rounded-md bg-emerald-800 px-3 py-2 font-semibold text-white hover:bg-emerald-900 disabled:opacity-50">
+                  <button type="button" disabled={busy} onClick={approve} className="eats-primary">
                     {proposal.sender ? 'Approve and send' : 'Approve cart change'}
                   </button>
-                  <button type="button" disabled={busy} onClick={cancel} className="rounded-md border border-emerald-300 px-3 py-2 font-semibold text-emerald-900 hover:bg-white disabled:opacity-50">
+                  <button type="button" disabled={busy} onClick={cancel} className="eats-secondary">
                     Cancel
                   </button>
                 </div>
               </div>
             )}
             {busy && (
-              <p className="flex items-center gap-2 text-sm text-gray-600">
+              <p className="eats-busy" role="status">
                 <LoaderCircle aria-hidden="true" size={16} className="motion-safe:animate-spin" />
                 {proposal ? 'Confirming…' : 'Checking…'}
               </p>
             )}
           </div>
-          <div aria-label="Assistant shortcuts" className="flex shrink-0 gap-2 overflow-x-auto border-t border-gray-200 px-3 pt-2.5">
-            {shortcuts.map(([label, command]) => (
-              <button
-                type="button"
-                key={label}
-                disabled={busy || Boolean(proposal)}
-                onClick={() => send(command)}
-                className="shrink-0 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-50"
-              >
-                {label}
+          <footer className="eats-footer">
+            <div className="eats-toolbar">
+              <button type="button" className={showShortcuts ? 'eats-tools-toggle is-active' : 'eats-tools-toggle'} aria-expanded={showShortcuts} aria-controls="eats-shortcuts" onClick={() => setShowShortcuts(!showShortcuts)}>
+                <Grid2X2 size={15} aria-hidden="true" /> Explore
               </button>
-            ))}
-          </div>
-          <form onSubmit={(event) => { event.preventDefault(); send(input); }} className="flex shrink-0 gap-2 p-3">
+              <button type="button" disabled={busy || Boolean(proposal)} onClick={() => send('Show my cart')} className="eats-cart-button"><ShoppingBag size={15} aria-hidden="true" /> My cart</button>
+            </div>
+            {showShortcuts && <div id="eats-shortcuts" aria-label="Assistant shortcuts" className="eats-shortcuts">
+              {shortcuts.filter(([label]) => label !== 'My cart').map(([label, command]) => (
+                <button type="button" key={label} disabled={busy || Boolean(proposal)} onClick={() => send(command)}>{label}<ArrowUpRight size={12} aria-hidden="true" /></button>
+              ))}
+            </div>}
+          <form onSubmit={(event) => { event.preventDefault(); send(input); }} className="eats-composer">
             <textarea
               ref={inputRef}
               aria-label="Message"
@@ -337,16 +355,17 @@ function AssistantChat({ uid }) {
               maxLength={2000}
               rows={1}
               disabled={Boolean(proposal)}
-              className="min-w-0 flex-1 resize-none rounded-md border border-gray-300 px-3 py-2 text-base focus:border-emerald-700 focus:outline-none disabled:bg-gray-50"
+              className="eats-input"
             />
-            <button type="submit" aria-label="Send message" disabled={busy || Boolean(proposal) || !input.trim()} className="rounded-md bg-emerald-800 px-3 text-white hover:bg-emerald-900 disabled:opacity-50">
+            <button type="submit" aria-label="Send message" disabled={busy || Boolean(proposal) || !input.trim()} className="eats-send">
               <Send aria-hidden="true" size={18} />
             </button>
           </form>
+          </footer>
         </section>
       ) : (
-        <button ref={launcher} type="button" onClick={() => setOpen(true)} aria-expanded={open} className="flex items-center gap-2 rounded-full bg-emerald-800 px-4 py-3 text-sm font-semibold text-white shadow-lg hover:bg-emerald-900">
-          <MessageCircle aria-hidden="true" size={19} />
+        <button ref={launcher} type="button" onClick={() => setOpen(true)} aria-expanded={open} className="eats-launcher">
+          <span><Sparkles aria-hidden="true" size={20} /></span>
           Ask EasyEats
         </button>
       )}
