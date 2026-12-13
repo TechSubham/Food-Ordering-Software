@@ -8,6 +8,7 @@ import QuantityControl from '@/assets/QuantityControlbutton';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTrashCan, faArrowLeft, faShoppingBag } from '@fortawesome/free-solid-svg-icons';
 import api from '@/services/axiosInstance';
+import { calculateServiceCharge } from '@/lib/cartPricing';
 import { useAuth } from '@/contexts/authContext';
 import {toast} from "react-hot-toast"
 const Cart = () => {
@@ -16,10 +17,6 @@ const Cart = () => {
   const cart = useSelector(state => state.cart.items);
   const baseAmount = useSelector(state => state.cart.totalAmount);
   const [pay,setPay]=useState(false)
-  const calculateServiceCharge = (amount) => {
-    const exactCharge = (amount * 310/100)/100
-    return exactCharge
-  };
   const serviceCharge=calculateServiceCharge(baseAmount)
   const totalAmount = baseAmount + serviceCharge;
     const checkoutHandler = async (amount, serviceCharge) => {

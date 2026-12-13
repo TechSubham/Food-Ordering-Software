@@ -4,8 +4,10 @@ import { Bot, LoaderCircle, MessageCircle, Send, X } from 'lucide-react';
 import { useAuth } from '@/contexts/authContext';
 import { auth } from '@/firebase/firebase';
 import { addToCart, removeFromCart, updateQuantity } from '@/redux/cartSlice';
+import { calculateServiceCharge } from '@/lib/cartPricing';
 import api from '@/services/axiosInstance';
 
+const categories = ['Meals', 'Beverages', 'Snacks', 'Combos'];
 const actions = [
   'Check item availability',
   'Add an item to my cart',
@@ -13,6 +15,8 @@ const actions = [
   'Show my pending payments',
   'Draft a Contact Us message',
 ];
+const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
+const cartRequest = /^(?:(?:(?:show|view|review|list)(?: me)?|what(?:'s| is) in) )?(?:(?:my|the) )?cart(?: total)?[?.!]?$/i;
 const errorMessage = (error, fallback) =>
   error.code === 'ERR_API_URL_MISSING' ? error.message : error.response?.data?.message || fallback;
 
@@ -69,8 +73,8 @@ function AssistantChat({ uid }) {
     if (open && log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [open, messages, proposal, busy]);
 
-  function append(role, content) {
-    setMessages((current) => [...current, { role, content }]);
+  function append(role, content, details) {
+    setMessages((current) => [...current, { role, content, ...details }]);
   }
 
   function begin() {
@@ -85,19 +89,33 @@ function AssistantChat({ uid }) {
     setBusy(false);
   }
 
-  async function send(content) {
+  async function send(content, selection) {
     const message = content.trim();
     if (!message || proposal || !begin()) return;
     setInput('');
     append('user', message);
+    const { items, totalAmount } = store.getState().cart;
+    if (!selection && cartRequest.test(message)) {
+      const fee = calculateServiceCharge(totalAmount);
+      append('assistant', items.length
+        ? `Cart total: ${money.format(totalAmount + fee)}\nSubtotal ${money.format(totalAmount)} · Service charge ${money.format(fee)}`
+        : 'Your cart is empty. Choose a menu category to find something to add.',
+        { items: items.map((item) => ({
+          ...item,
+          price: money.format(item.selling_price * item.quantity),
+        })), itemAction: 'remove' });
+      history.current = [];
+      finish();
+      return;
+    }
     history.current = [...history.current, message].slice(-8);
-    const cart = store.getState().cart.items.map(({ id, name, category, quantity }) => ({
+    const cart = items.map(({ id, name, category, quantity }) => ({
       id, name, category, quantity,
     }));
     try {
-      const { data } = await api.post('assistant/chat', { messages: history.current, cart });
+      const { data } = await api.post('assistant/chat', { messages: history.current, cart, selection });
       if (auth.currentUser?.uid !== uid) return;
-      append('assistant', data.message);
+      append('assistant', data.message, { items: data.items, itemAction: 'add' });
       setProposal(data.proposal || null);
     } catch (error) {
       append('assistant', errorMessage(error, 'I could not reach the assistant. Please try again.'));
@@ -155,7 +173,7 @@ function AssistantChat({ uid }) {
           <div ref={log} role="log" aria-label="Conversation" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
             {messages.length === 0 && (
               <div className="space-y-3 text-sm">
-                <p>Ask about a menu item, your cart, or your payments.</p>
+                <p>Pick a menu category below or try “Suggest meals under ₹150”.</p>
                 <div className="flex flex-wrap gap-2">
                   {actions.map((action) => (
                     <button type="button" key={action} onClick={() => send(action)} className="rounded-full border border-emerald-200 px-3 py-1.5 text-emerald-800 hover:bg-emerald-50">
@@ -165,10 +183,36 @@ function AssistantChat({ uid }) {
                 </div>
               </div>
             )}
-            {messages.map(({ role, content }, index) => (
-              <p key={index} className={`max-w-[92%] whitespace-pre-wrap break-words rounded-xl px-3 py-2 text-sm ${role === 'user' ? 'self-end bg-emerald-800 text-white' : 'self-start bg-gray-100'}`}>
-                <span className="sr-only">{role === 'user' ? 'You: ' : 'Assistant: '}</span>{content}
-              </p>
+            {messages.map(({ role, content, items, itemAction }, index) => (
+              <div key={index} className={`max-w-[92%] space-y-2 ${role === 'user' ? 'self-end' : 'self-start'}`}>
+                <p className={`whitespace-pre-wrap break-words rounded-xl px-3 py-2 text-sm ${role === 'user' ? 'bg-emerald-800 text-white' : 'bg-gray-100'}`}>
+                  <span className="sr-only">{role === 'user' ? 'You: ' : 'Assistant: '}</span>{content}
+                </p>
+                {items?.length > 0 && (
+                  <ul className="space-y-1.5">
+                    {items.map(({ id, category, name, price, quantity }) => (
+                      <li key={`${category}-${id}`} className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm">
+                        <div className="min-w-0 flex-1">
+                          <p className="break-words font-medium">{quantity ? `${quantity} × ` : ''}{name}</p>
+                          <p className="text-xs text-gray-600">{price}</p>
+                        </div>
+                        <button
+                          type="button"
+                          aria-label={`${itemAction === 'add' ? 'Add' : 'Remove'} ${name}`}
+                          disabled={busy || Boolean(proposal)}
+                          onClick={() => send(
+                            `${itemAction === 'add' ? 'Add' : 'Remove'} ${name} (${category})`,
+                            { action: itemAction, id, category },
+                          )}
+                          className="shrink-0 rounded-md border border-emerald-200 px-2.5 py-1.5 font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-50"
+                        >
+                          {itemAction === 'add' ? 'Add' : 'Remove'}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             ))}
             {proposal && (
               <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm">
@@ -192,7 +236,23 @@ function AssistantChat({ uid }) {
               </p>
             )}
           </div>
-          <form onSubmit={(event) => { event.preventDefault(); send(input); }} className="flex gap-2 border-t border-gray-200 p-3">
+          <div aria-label="Assistant shortcuts" className="flex shrink-0 gap-2 overflow-x-auto border-t border-gray-200 px-3 pt-2.5">
+            {categories.map((category) => (
+              <button
+                type="button"
+                key={category}
+                disabled={busy || Boolean(proposal)}
+                onClick={() => send(`Show ${category.toLowerCase()}`)}
+                className="shrink-0 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-50"
+              >
+                {category}
+              </button>
+            ))}
+            <button type="button" disabled={busy || Boolean(proposal)} onClick={() => send('Show my cart')} className="shrink-0 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-50">
+              My cart
+            </button>
+          </div>
+          <form onSubmit={(event) => { event.preventDefault(); send(input); }} className="flex shrink-0 gap-2 p-3">
             <textarea
               ref={inputRef}
               aria-label="Message"
