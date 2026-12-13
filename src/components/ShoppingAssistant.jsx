@@ -11,6 +11,7 @@ const categories = ['Meals', 'Beverages', 'Snacks', 'Combos'];
 const shortcuts = [
   ['For you', 'For you'],
   ['Recent orders', 'Show my recent orders'],
+  ['This month’s spending', 'How much did I spend this month?'],
   ['Buy again', 'Buy again'],
   ['My cart', 'Show my cart'],
   ...categories.map((category) => [category, `Show ${category.toLowerCase()}`]),
